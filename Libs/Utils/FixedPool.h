@@ -95,6 +95,30 @@ namespace utils
       return CWeakPtr<T>(const_cast<T*>(rInternalData.Get()), const_cast<size_t*>(&rSlot.tGeneration), rSlot.tGeneration);
     }
 
+    inline CWeakPtr<T> GetAt(size_t _tIndex)
+    {
+      if (_tIndex >= m_tRegisteredItems)
+      {
+        return CWeakPtr<T>();
+      }
+      size_t tSlotIdx = m_lstDenseOrder[_tIndex];
+      TSlotData& rSlot = m_lstSparseSlots[tSlotIdx];
+      TInternalData& rInternalData = m_lstInternalData[tSlotIdx];
+      return CWeakPtr<T>(rInternalData.Get(), &rSlot.tGeneration, rSlot.tGeneration);
+    }
+
+    inline const CWeakPtr<T> GetAt(size_t _tIndex) const
+    {
+      if (_tIndex >= m_tRegisteredItems)
+      {
+        return CWeakPtr<T>();
+      }
+      size_t tSlotIdx = m_lstDenseOrder[_tIndex];
+      const TSlotData& rSlot = m_lstSparseSlots[tSlotIdx];
+      const TInternalData& rInternalData = m_lstInternalData[tSlotIdx];
+      return CWeakPtr<T>(const_cast<T*>(rInternalData.Get()), const_cast<size_t*>(&rSlot.tGeneration), rSlot.tGeneration);
+    }
+
     class CIterator
     {
     public:

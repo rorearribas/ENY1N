@@ -19,6 +19,7 @@ namespace async
 
     // Set max threads
     uint32_t uMaxThreads = std::thread::hardware_concurrency();
+    uMaxThreads > 1 ? uMaxThreads-- : uMaxThreads = 1;
     uMaxThreads = (uMaxThreads == 0) ? internal::s_uDefaultThreads : std::min(_uThreadCount, uMaxThreads);
 
     // Create threads
@@ -52,9 +53,11 @@ namespace async
   void CThreadPool::AddTask(async::ITask* _pTask)
   {
     // Add the task to the queue
-    std::lock_guard<std::mutex> lock(m_oMutex);
-    m_uActiveTaskCount.fetch_add(1u, std::memory_order_relaxed);
-    m_lstTasks.emplace_back(_pTask);
+    {
+      std::lock_guard<std::mutex> lock(m_oMutex);
+      m_uActiveTaskCount.fetch_add(1u, std::memory_order_relaxed);
+      m_lstTasks.emplace_back(_pTask);
+    }
 
     // Notify one worker thread that a new task is available
     m_oConditionVar.notify_one();
@@ -72,18 +75,21 @@ namespace async
   {
     while (true)
     {
-      std::unique_lock<std::mutex> unique_lock(m_oMutex);
-      m_oConditionVar.wait(unique_lock, [this]() { return IsStopped() || !m_lstTasks.empty(); });
-
-      // If the thread pool is stopped and there are no tasks left, exit the loop
-      if (IsStopped() && m_lstTasks.empty())
+      async::ITask* pTask = nullptr;
       {
-        break;
-      }
+        std::unique_lock<std::mutex> unique_lock(m_oMutex);
+        m_oConditionVar.wait(unique_lock, [this]() { return IsStopped() || !m_lstTasks.empty(); });
 
-      // Get the next task from the queue
-      async::ITask* pTask = m_lstTasks.front();
-      m_lstTasks.pop_front();
+        // If the thread pool is stopped and there are no tasks left, exit the loop
+        if (IsStopped() && m_lstTasks.empty())
+        {
+          break;
+        }
+
+        // Get the next task from the queue
+        pTask = m_lstTasks.front();
+        m_lstTasks.pop_front();
+      }
 
       // Update task status to running
       pTask->SetStatus(ITask::ETaskStatus::RUNNING);

@@ -235,7 +235,7 @@ namespace render
     HRESULT hResult = m_pRenderContext->Init(rRenderContextDesc);
     if (SUCCEEDED(hResult))
     {
-      m_oTextureManager.Initialize(m_pRenderContext->GetDevice());
+      m_oTextureManager.iInit(m_pRenderContext->GetDevice());
     }
     return hResult;
   }

@@ -26,7 +26,7 @@ namespace async
     void AddTask(async::ITask* _pTask);
     void WaitForAllTasks();
 
-    inline bool IsInitialized() const { return m_eThreadPoolState.load(std::memory_order_acquire) == EThreadPoolState::E_INIT; }
+    inline bool IsInitialized() const { return m_eThreadPoolState.load(std::memory_order_acquire) != EThreadPoolState::INVALID;   }
     inline bool IsRunning()     const { return m_eThreadPoolState.load(std::memory_order_acquire) == EThreadPoolState::E_RUNNING; }
     inline bool IsStopped()     const { return m_eThreadPoolState.load(std::memory_order_acquire) == EThreadPoolState::E_STOPPED; }
 

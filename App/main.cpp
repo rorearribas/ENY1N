@@ -97,23 +97,23 @@ int main()
   pDirComp->CreateLight(render::ELight::DIRECTIONAL_LIGHT);
 
   float fOffsetZ = 0.0f;
-  for (uint32_t uIndex = 0; uIndex < 32u; uIndex++)
+ /* for (uint32_t uIndex = 0; uIndex < 3000u; uIndex++)
   {
     game::CEntity* pModelEnt = pGameManager->CreateEntity("Model");
-    pModelEnt->SetPos(math::CVector3(GenerateFloat(-30.0f, 30.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-40.0f, 40.0f)));
+    pModelEnt->SetPos(math::CVector3(GenerateFloat(-300.0f, 300.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-400.0f, 400.0f)));
     game::CModelComponent* pModelTest = pModelEnt->RegisterComponent<game::CModelComponent>();
     pModelTest->LoadModel("models/spaceship/spaceship.fbx");
     fOffsetZ += 10;
   }
 
-  for (uint32_t uIndex = 0; uIndex < 32u; uIndex++)
+  for (uint32_t uIndex = 0; uIndex < 3000u; uIndex++)
   {
     game::CEntity* pModelEnt = pGameManager->CreateEntity("Model");
-    pModelEnt->SetPos(math::CVector3(GenerateFloat(-30.0f, 30.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-40.0f, 40.0f)));
+    pModelEnt->SetPos(math::CVector3(GenerateFloat(-300.0f, 300.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-400.0f, 400.0f)));
     game::CModelComponent* pModelTest = pModelEnt->RegisterComponent<game::CModelComponent>();
     pModelTest->LoadModel("models/cube/cube.fbx");
     fOffsetZ += 10;
-  }
+  }*/
 
   // Floor
   game::CEntity* pFloor = pGameManager->CreateEntity("Floor");
@@ -140,19 +140,19 @@ int main()
     collision::EColliderType::CAPSULE_COLLIDER
   };
 
-  for (uint32_t uIndex = 0; uIndex < uSize; uIndex++)
+  for (uint32_t uIndex = 0; uIndex < 50000; uIndex++)
   {
     game::CEntity* pPrimitiveTest = pGameManager->CreateEntity("Primitive");
-    pPrimitiveTest->SetPos(math::CVector3(GenerateFloat(-10.0f, 10.0f), GenerateFloat(5.0f, 10.0f), GenerateFloat(-10.0f, 10.0f)));
+    pPrimitiveTest->SetPos(math::CVector3(GenerateFloat(-1000.0f, 1000.0f), GenerateFloat(1000.0f, 1000.0f), GenerateFloat(-1000.0f, 1000.0f)));
     game::CModelComponent* pModelCompTest = pPrimitiveTest->RegisterComponent<game::CModelComponent>();
-    pModelCompTest->CreatePrimitive(ePrimitiveTypes[uIndex], render::ERenderMode::SOLID);
+    pModelCompTest->CreatePrimitive(ePrimitiveTypes[(uint32_t)GenerateFloat(0, 3)], render::ERenderMode::SOLID);
     pModelCompTest->SetColor(math::CVector3(0.0f, 0.5f, 0.5f));
 
-    game::CCollisionComponent* pCollTest = pPrimitiveTest->RegisterComponent<game::CCollisionComponent>();
+   /* game::CCollisionComponent* pCollTest = pPrimitiveTest->RegisterComponent<game::CCollisionComponent>();
     pCollTest->CreateCollider(eColliderTypes[uIndex]);
 
     game::CRigidbodyComponent* pRigidbodyComp = pPrimitiveTest->RegisterComponent<game::CRigidbodyComponent>();
-    pRigidbodyComp->CreateRigidbody(physics::ERigidbodyType::KINEMATIC);
+    pRigidbodyComp->CreateRigidbody(physics::ERigidbodyType::KINEMATIC);*/
   }
 
   render::CCamera* const pCamera = pEngine->GetSceneManager().GetRenderCamera();

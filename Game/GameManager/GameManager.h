@@ -11,7 +11,7 @@ namespace game
   class CGameManager : public utils::CSingleton<CGameManager>
   {
   public:
-    static const uint32_t s_uMaxEntities = 10000u;
+    static const uint32_t s_uMaxEntities = 100000u;
     typedef std::vector<CEntity> TEntitiesList;
 
   public:

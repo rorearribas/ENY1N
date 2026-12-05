@@ -23,8 +23,8 @@ namespace scene
   constexpr uint32_t MAX_MODELS_VB_SIZE = 1024u * 1024u * 256u;
   constexpr uint32_t MAX_MODELS_IB_SIZE = 1024u * 1024u * 128u;
   // Primitives budget
-  constexpr uint32_t MAX_PRIMITIVES_VB_SIZE = 1024u * 1024u * 32u;
-  constexpr uint32_t MAX_PRIMITIVES_IB_SIZE = 1024u * 1024u * 16u;
+  constexpr uint32_t MAX_PRIMITIVES_VB_SIZE = 1024u * 1024u * 512u;
+  constexpr uint32_t MAX_PRIMITIVES_IB_SIZE = 1024u * 1024u * 256u;
 #ifdef _DEBUG
   // Debug primitives budget
   constexpr uint32_t MAX_DEBUG_PRIMITIVES_VB_SIZE = 1024u * 1024u * 128u;
@@ -47,7 +47,7 @@ namespace scene
   typedef std::array<TCachedModel, s_uMaxModels> TCachedModels;
 
   // Primitives
-  static constexpr uint16_t s_uMaxPrimitives = 128u;
+  static constexpr uint16_t s_uMaxPrimitives = 65535u;
   typedef utils::CFixedPool<render::gfx::CPrimitive, s_uMaxPrimitives> TPrimitives;
   typedef std::array<uint16_t, s_uMaxPrimitives> TCachedPrimitives;
 
@@ -78,9 +78,9 @@ namespace scene
     inline const uint32_t& GetSceneIndex() const { return m_uSceneIdx; }
 
     // Cached items
-    void CacheModels(const render::CCamera& _rCamera);
+    void CacheModels(const render::CCamera& _rRenderCamera);
     const TCachedModels& GetCachedModels(uint16_t& _uDrawableCount_) const;
-    void CachePrimitives(const render::CCamera& _rCamera);
+    void CachePrimitives(const render::CCamera& _rRenderCamera);
     const TCachedPrimitives& GetCachedPrimitives(uint16_t& _uDrawableCount_) const;
 
     // Scene items
@@ -111,7 +111,7 @@ namespace scene
     bool DestroyLight(utils::CWeakPtr<render::lights::CLight> _wpLight);
 
 #ifdef _DEBUG
-    void CacheDebugPrimitives(const render::CCamera& _rCamera);
+    void CacheDebugPrimitives(const render::CCamera& _rRenderCamera);
     const TCachedDebugPrimitives& GetCachedDebugPrimitives(uint16_t& _uDrawableCount_) const;
     inline const TDebugPrimitives& GetDebugPrimitives() const { return m_lstDebugPrimitives; }
 
@@ -158,7 +158,7 @@ namespace scene
     // Primitives
     TPrimitives m_lstPrimitives = TPrimitives();
     TCachedPrimitives m_lstCachedPrimitives = TCachedPrimitives();
-    uint16_t m_uDrawablePrimitives = 0;
+    std::atomic<uint16_t> m_uDrawablePrimitives = 0;
 
     // Debug primitives
 #ifdef _DEBUG
