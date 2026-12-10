@@ -100,23 +100,23 @@ int main()
   pDirComp->CreateLight(render::ELight::DIRECTIONAL_LIGHT);
 
   float fOffsetZ = 0.0f;
-  for (uint32_t uIndex = 0; uIndex < 10000u; uIndex++)
+  for (uint32_t uIndex = 0; uIndex < 100u; uIndex++)
   {
     game::CEntity* pModelEnt = pGameManager->CreateEntity("Model");
-    pModelEnt->SetPos(math::CVector3(GenerateFloat(-500.0f, 500.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-500.0f, 500.0f)));
+    pModelEnt->SetPos(math::CVector3(GenerateFloat(-50.0f, 50.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-50.0f, 50.0f)));
     game::CModelComponent* pModelTest = pModelEnt->RegisterComponent<game::CModelComponent>();
     pModelTest->LoadModel("models/spaceship/spaceship.fbx");
     fOffsetZ += 10;
   }
 
-  //for (uint32_t uIndex = 0; uIndex < 3000u; uIndex++)
-  //{
-  //  game::CEntity* pModelEnt = pGameManager->CreateEntity("Model");
-  //  pModelEnt->SetPos(math::CVector3(GenerateFloat(-300.0f, 300.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-400.0f, 400.0f)));
-  //  game::CModelComponent* pModelTest = pModelEnt->RegisterComponent<game::CModelComponent>();
-  //  pModelTest->LoadModel("models/cube/cube.fbx");
-  //  fOffsetZ += 10;
-  //}
+  for (uint32_t uIndex = 0; uIndex < 100u; uIndex++)
+  {
+    game::CEntity* pModelEnt = pGameManager->CreateEntity("Model");
+    pModelEnt->SetPos(math::CVector3(GenerateFloat(-50.0f, 50.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-50.0f, 50.0f)));
+    game::CModelComponent* pModelTest = pModelEnt->RegisterComponent<game::CModelComponent>();
+    pModelTest->LoadModel("models/cube/cube.fbx");
+    fOffsetZ += 10;
+  }
 
   // Floor
   game::CEntity* pFloor = pGameManager->CreateEntity("Floor");
