@@ -103,7 +103,7 @@ int main()
   for (uint32_t uIndex = 0; uIndex < 10000u; uIndex++)
   {
     game::CEntity* pModelEnt = pGameManager->CreateEntity("Model");
-    pModelEnt->SetPos(math::CVector3(GenerateFloat(-250.0f, 250.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-250.0f, 250.0f)));
+    pModelEnt->SetPos(math::CVector3(GenerateFloat(-500.0f, 500.0f), GenerateFloat(10.0f, 60.0f), GenerateFloat(-500.0f, 500.0f)));
     game::CModelComponent* pModelTest = pModelEnt->RegisterComponent<game::CModelComponent>();
     pModelTest->LoadModel("models/spaceship/spaceship.fbx");
     fOffsetZ += 10;

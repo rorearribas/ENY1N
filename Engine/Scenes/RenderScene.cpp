@@ -118,7 +118,7 @@ namespace scene
         assert(pModel); // Sanity check
 #endif
         // Handle model
-        TCachedModel& rCachedModel = m_lstCachedModels[uIterator];
+        TCachedModel& rCachedModel = m_lstCachedModels[uIterator++];
         rCachedModel.Visible = pModel->IsVisible();
 
         // Check culling
@@ -139,7 +139,7 @@ namespace scene
             continue;
           }
           bool bOnFrustum = true;
-          if (pInstance->IsCullEnabled()) // Check culling
+          if (pRenderCamera && pInstance->IsCullEnabled()) // Check culling
           {
             bOnFrustum = pRenderCamera->IsOnFrustum(pInstance->GetWorldAABB());
           }
@@ -172,7 +172,7 @@ namespace scene
     bool m_bHasDrawableItems = false;
   };
 
-  static constexpr uint16_t s_uMaxModelBlocks = 8u;
+  static constexpr uint16_t s_uMaxModelBlocks = 4u;
   static constexpr uint16_t s_uModelCullingTasks = s_uMaxModels / s_uMaxModelBlocks;
   std::array<TModelCullingTask<TModels, s_uMaxModelBlocks>, s_uModelCullingTasks> ModelCullingTasks;
 
@@ -244,7 +244,7 @@ namespace scene
       uint16_t uIterator = 0;
       for (uint16_t uJ = rTask.StartOffset; uJ < rTask.EndOffset; uJ++)
       {
-        TCachedModel& rCachedModel = lstCachedValues[uIterator];
+        const TCachedModel& rCachedModel = lstCachedValues[uIterator++];
         if (!rCachedModel.Visible && rCachedModel.InstanceCount == 0)
         {
           continue;
