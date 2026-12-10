@@ -85,8 +85,10 @@ namespace scene
   static constexpr uint16_t s_uMaxPrimitivesBlocks = 32u;
   static constexpr uint16_t s_uPrimitiveCullingTasks = s_uMaxPrimitives / s_uMaxPrimitivesBlocks;
 
-  std::array<TPrimitivesCullingTask<TPrimitives, s_uMaxPrimitivesBlocks>, s_uPrimitiveCullingTasks> PrimitiveCullingTasks;
+#ifdef _DEBUG
   std::array<TPrimitivesCullingTask<TDebugPrimitives, s_uMaxPrimitivesBlocks>, s_uPrimitiveCullingTasks> DebugPrimitiveCullingTasks;
+#endif
+  std::array<TPrimitivesCullingTask<TPrimitives, s_uMaxPrimitivesBlocks>, s_uPrimitiveCullingTasks> PrimitiveCullingTasks;
 
   // Model culling task structure
   template<typename _ContainerType, uint16_t MAX_BLOCK>
