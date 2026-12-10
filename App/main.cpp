@@ -143,10 +143,10 @@ int main()
     collision::EColliderType::CAPSULE_COLLIDER
   };
 
-  for (uint32_t uIndex = 0; uIndex < 50000; uIndex++)
+  for (uint32_t uIndex = 0; uIndex < 30; uIndex++)
   {
     game::CEntity* pPrimitiveTest = pGameManager->CreateEntity("Primitive");
-    pPrimitiveTest->SetPos(math::CVector3(GenerateFloat(-1000.0f, 1000.0f), GenerateFloat(1000.0f, 1000.0f), GenerateFloat(-1000.0f, 1000.0f)));
+    pPrimitiveTest->SetPos(math::CVector3(GenerateFloat(-20.0f, 20.0f), GenerateFloat(-50.0f, 50.0f), GenerateFloat(-20.0f, 20.0f)));
     game::CModelComponent* pModelCompTest = pPrimitiveTest->RegisterComponent<game::CModelComponent>();
     pModelCompTest->CreatePrimitive(ePrimitiveTypes[(uint32_t)GenerateFloat(0, 3)], render::ERenderMode::SOLID);
     pModelCompTest->SetColor(math::CVector3(0.0f, 0.5f, 0.5f));

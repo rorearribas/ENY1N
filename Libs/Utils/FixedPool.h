@@ -73,7 +73,7 @@ namespace utils
 
     inline CWeakPtr<T> operator[](size_t _tIndex)
     {
-      if (_tIndex >= m_tRegisteredItems)
+      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -85,7 +85,7 @@ namespace utils
 
     inline const CWeakPtr<T> operator[](size_t _tIndex) const
     {
-      if (_tIndex >= m_tRegisteredItems)
+      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -97,7 +97,7 @@ namespace utils
 
     inline CWeakPtr<T> GetAt(size_t _tIndex)
     {
-      if (_tIndex >= m_tRegisteredItems)
+      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -109,7 +109,7 @@ namespace utils
 
     inline const CWeakPtr<T> GetAt(size_t _tIndex) const
     {
-      if (_tIndex >= m_tRegisteredItems)
+      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -117,6 +117,15 @@ namespace utils
       const TSlotData& rSlot = m_lstSparseSlots[tSlotIdx];
       const TInternalData& rInternalData = m_lstInternalData[tSlotIdx];
       return CWeakPtr<T>(const_cast<T*>(rInternalData.Get()), const_cast<size_t*>(&rSlot.tGeneration), rSlot.tGeneration);
+    }
+
+    inline const T* GetRawValue(size_t _tIndex) const
+    {
+      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
+      {
+        return nullptr;
+      }
+      return m_lstInternalData[m_lstDenseOrder[_tIndex]].Get();
     }
 
     class CIterator
@@ -148,9 +157,9 @@ namespace utils
     bool Remove(T*& _pItem_);
     void Clear();
 
-    inline const size_t& GetSize() const { return m_tRegisteredItems; }
-    inline const bool IsEmpty() const { return m_tRegisteredItems == 0; }
-    inline size_t GetMaxSize() const { return MAX_ITEMS; }
+    inline const bool IsEmpty() const { return GetSize() == 0; }
+    inline const size_t GetSize() const { return m_tRegisteredItems; }
+    inline const size_t GetMaxSize() const { return MAX_ITEMS; }
 
   private:
     void Init()

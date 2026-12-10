@@ -74,16 +74,10 @@ namespace utils
       return pNewObject;
     }
 
-    inline T* operator[](uint32_t _uIdx)
-    {
-      if (_uIdx >= m_uRegisteredItems)
-      {
-        return nullptr;
-      }
-      return reinterpret_cast<T*>(m_pBuffer + m_lstOffsetTable[_uIdx]);
-    }
+    inline T* operator[](uint32_t _uIdx) { return GetRawValue(_uIdx); }
+    inline const T* operator[](uint32_t _uIdx) const { return GetRawValue(_uIdx); }
 
-    inline const T* operator[](uint32_t _uIdx) const
+    inline T* GetRawValue(uint32_t _uIdx) const
     {
       if (_uIdx >= m_uRegisteredItems)
       {
@@ -112,8 +106,9 @@ namespace utils
       m_uRegisteredItems = 0;
     }
 
-    inline uint32_t GetSize() const { return m_uRegisteredItems; }
-    inline uint32_t GetMaxSize() const { return MAX_ITEMS; }
+    inline const bool IsEmpty() const { return GetSize() == 0; }
+    inline const uint32_t GetSize() const { return m_uRegisteredItems; }
+    inline const uint32_t GetMaxSize() const { return MAX_ITEMS; }
 
   private:
     inline void Flush()

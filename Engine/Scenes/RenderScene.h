@@ -47,7 +47,7 @@ namespace scene
   typedef std::array<TCachedModel, s_uMaxModels> TCachedModels;
 
   // Primitives
-  static constexpr uint16_t s_uMaxPrimitives = 65535u;
+  static constexpr uint16_t s_uMaxPrimitives = UINT16_MAX;
   typedef utils::CFixedPool<render::gfx::CPrimitive, s_uMaxPrimitives> TPrimitives;
   typedef std::array<uint16_t, s_uMaxPrimitives> TCachedPrimitives;
 

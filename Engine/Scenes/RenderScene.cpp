@@ -54,11 +54,17 @@ namespace scene
     bool m_bIsOnFrustum = false;
   };
 
-  template<uint16_t MAX_BLOCK>
-  struct TFrustumCullingTask_v2 : public async::ITask
+  static constexpr uint16_t s_uMaxTask = 10000u;
+  std::array<TFrustumCullingTask, s_uMaxTask> FrustumCullingTasks;
+
+  template<typename _ContainerType,  uint16_t MAX_BLOCK>
+  struct TPrimitivesCullingTask : public async::ITask
   {
+    typedef std::array<bool, MAX_BLOCK> TDrawablePrimitives;
+
     const render::CCamera* pRenderCamera = nullptr;
-    const utils::CFixedPool<render::gfx::CPrimitive, s_uMaxPrimitives>* pContainer = nullptr;
+    const _ContainerType* pContainer = nullptr;
+
     uint16_t StartOffset = 0;
     uint16_t EndOffset = 0;
 
@@ -73,9 +79,9 @@ namespace scene
       for (uint16_t uI = StartOffset; uI < EndOffset; uI++)
       {
         // Get primitive
-        const utils::CWeakPtr<render::gfx::CPrimitive> pPrimitive = pContainer->GetAt(uI);
+        const render::gfx::CPrimitive* pPrimitive = pContainer->GetRawValue(uI);
 #ifdef _DEBUG
-        assert(pPrimitive.IsValid()); // Sanity check
+        assert(pPrimitive); // Sanity check
 #endif
         if (!pPrimitive->IsVisible())
         {
@@ -100,23 +106,80 @@ namespace scene
     }
 
     // Get result
-    inline const std::array<bool, MAX_BLOCK>& GetCachedValues(bool &_bHasDrawableItems) const 
+    inline const TDrawablePrimitives& GetCachedValues(bool &_bHasDrawableItems) const
     { 
       _bHasDrawableItems = m_bHasDrawableItems;
       return m_lstDrawablePrimitives; 
     }
 
   private:
-    std::array<bool, MAX_BLOCK> m_lstDrawablePrimitives = {};
+    TDrawablePrimitives m_lstDrawablePrimitives = TDrawablePrimitives();
     bool m_bHasDrawableItems = false;
   };
 
-  static constexpr uint16_t s_uMaxTask = 10000u;
-  std::array<TFrustumCullingTask, s_uMaxTask> FrustumCullingTasks;
-
   static constexpr uint16_t s_uMaxBlock = 64u;
-  static constexpr uint16_t s_uMaxTask_v2 = 65536u / s_uMaxBlock;
-  std::array<TFrustumCullingTask_v2<s_uMaxBlock>, s_uMaxTask_v2> FrustumCullingTasks_v2;
+  static constexpr uint16_t s_uPrimitiveCullingTasks = s_uMaxPrimitives / s_uMaxBlock;
+
+  std::array<TPrimitivesCullingTask<TPrimitives, s_uMaxBlock>, s_uPrimitiveCullingTasks> PrimitiveCullingTask;
+  std::array<TPrimitivesCullingTask<TDebugPrimitives, s_uMaxBlock>, s_uPrimitiveCullingTasks> DebugPrimitiveCullingTask;
+
+  template<typename _ContainerType, uint16_t MAX_BLOCK>
+  struct TModelCullingTask : public async::ITask
+  {
+    const render::CCamera* pRenderCamera = nullptr;
+    const _ContainerType* pContainer = nullptr;
+
+    uint16_t StartOffset = 0;
+    uint16_t EndOffset = 0;
+
+    virtual bool Execute() override
+    {
+      if (!pContainer)
+      {
+        return false;
+      }
+
+      uint16_t uIterator = 0u;
+      for (uint16_t uI = StartOffset; uI < EndOffset; uI++)
+      {
+        // Get primitive
+        const render::gfx::CModel* pModel = pContainer->GetRawValue(uI);
+#ifdef _DEBUG
+        assert(pModel); // Sanity check
+#endif
+        if (!pModel->IsVisible())
+        {
+          m_lstDrawablePrimitives[uIterator++] = false;
+          continue;
+        }
+
+        // Set default value
+        bool bIsOnFrustum = true;
+
+        // Do culling
+        if (pModel->IsCullEnabled() && pRenderCamera) // Check culling
+        {
+          bIsOnFrustum = pRenderCamera->IsOnFrustum(pModel->GetWorldAABB());
+        }
+
+        m_lstDrawablePrimitives[uIterator++] = bIsOnFrustum;
+        m_bHasDrawableItems = bIsOnFrustum || m_bHasDrawableItems;
+      }
+
+      return true;
+    }
+
+    // Get result
+    inline const TCachedModel& GetCachedValues(bool& _bHasDrawableItems) const
+    {
+      _bHasDrawableItems = m_bHasDrawableItems;
+      return m_lstDrawablePrimitives;
+    }
+
+  private:
+    TCachedModel m_oCachedModel = TCachedModel();
+    bool m_bHasDrawableItems = false;
+  };
 
   struct TModelCullingJob
   {
@@ -247,7 +310,7 @@ namespace scene
     for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
       // Setup task
-      auto& rTask = FrustumCullingTasks_v2[uI];
+      auto& rTask = PrimitiveCullingTask[uI];
       {
         rTask.pContainer = &m_lstPrimitives;
         rTask.pRenderCamera = &_rRenderCamera;
@@ -265,7 +328,7 @@ namespace scene
     for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
       // Get task
-      auto& rTask = FrustumCullingTasks_v2[uI];
+      auto& rTask = PrimitiveCullingTask[uI];
 
       bool bHasDrawableItems = false;
       auto lstCachedValues = rTask.GetCachedValues(bHasDrawableItems);
@@ -521,38 +584,56 @@ namespace scene
       oThreadPool.Start();
     }
 
-    for (uint16_t uI = 0; uI < m_lstDebugPrimitives.GetSize(); uI++)
-    {
-      // Get primitive
-      render::gfx::CPrimitive* pPrimitive = m_lstDebugPrimitives[uI];
-#ifdef _DEBUG
-      assert(pPrimitive); // Sanity check
-#endif
-      TFrustumCullingTask& rTask = FrustumCullingTasks[uI];
-      {
-        rTask.pRenderCamera = &_rRenderCamera;
-        rTask.ObjectID = uI;
 
-        rTask.DoCulling = pPrimitive->IsCullEnabled();
-        rTask.WorldAABB = pPrimitive->GetWorldAABB();
-        rTask.IsVisible = pPrimitive->IsVisible();
+    // Reset value
+    m_uDrawableDebugPrimitives = 0;
+    if (m_lstDebugPrimitives.IsEmpty())
+    {
+      return;
+    }
+
+    uint16_t uCurrentSize = static_cast<uint16_t>(m_lstDebugPrimitives.GetSize());
+    uint16_t uTaskCount = (uCurrentSize > 0) ? ((uCurrentSize + s_uMaxBlock - 1u) / s_uMaxBlock) : 1u;
+
+    for (uint16_t uI = 0; uI < uTaskCount; uI++)
+    {
+      // Setup task
+      auto& rTask = DebugPrimitiveCullingTask[uI];
+      {
+        rTask.pContainer = &m_lstDebugPrimitives;
+        rTask.pRenderCamera = &_rRenderCamera;
+        rTask.StartOffset = uI * (uCurrentSize / uTaskCount);
+        rTask.EndOffset = (uI + 1) * (uCurrentSize / uTaskCount);
       }
 
-      // Add task to thread pool
+      // Add task to thread pools
       oThreadPool.AddTask(&rTask);
     }
 
     // Wait for all tasks to finish
     oThreadPool.WaitForAllTasks();
 
-    // Set drawable debug primitives
-    m_uDrawableDebugPrimitives = 0;
-    for (uint16_t uI = 0; uI < m_lstDebugPrimitives.GetSize(); uI++)
+    for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
-      TFrustumCullingTask& rTask = FrustumCullingTasks[uI];
-      if (rTask.IsOnFrustum())
+      // Get task
+      auto& rTask = DebugPrimitiveCullingTask[uI];
+
+      bool bHasDrawableItems = false;
+      auto lstCachedValues = rTask.GetCachedValues(bHasDrawableItems);
+      if (!bHasDrawableItems)
       {
-        m_lstCachedDebugPrimitives[m_uDrawableDebugPrimitives++] = rTask.ObjectID;
+        continue;
+      }
+
+      // Add drawable primitives to the list
+      uint16_t uIterator = 0;
+      for (uint16_t uJ = rTask.StartOffset; uJ < rTask.EndOffset; uJ++)
+      {
+        if (lstCachedValues[uIterator])
+        {
+          m_lstCachedDebugPrimitives[m_uDrawableDebugPrimitives++] = uJ;
+        }
+        uIterator++;
       }
     }
   }
