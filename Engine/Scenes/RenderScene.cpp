@@ -15,48 +15,13 @@
 
 namespace scene
 {
-  // Testing
-  static async::CThreadPool oThreadPool;
-
-  struct TFrustumCullingTask : public async::ITask
+  // Thread pool
+  namespace internal
   {
-    const render::CCamera* pRenderCamera = nullptr;
-    collision::CAABB WorldAABB = collision::CAABB();
+    static async::CThreadPool s_oThreadPool;
+  }
 
-    uint16_t ObjectID = 0u;
-    bool DoCulling = false;
-    bool IsVisible = false;
-
-    virtual bool Execute() override
-    {
-      if (!IsVisible)
-      {
-        m_bIsOnFrustum = false;
-        return false;
-      }
-
-      // Set default value
-      m_bIsOnFrustum = true;
-
-      // Do culling
-      if (DoCulling && pRenderCamera) // Check culling
-      {
-        m_bIsOnFrustum = pRenderCamera->IsOnFrustum(WorldAABB);
-      }
-
-      return true;
-    }
-
-    // Get result
-    inline bool IsOnFrustum() const { return m_bIsOnFrustum; }
-
-  private:
-    bool m_bIsOnFrustum = false;
-  };
-
-  static constexpr uint16_t s_uMaxTask = 10000u;
-  std::array<TFrustumCullingTask, s_uMaxTask> FrustumCullingTasks;
-
+  // Primitive culling task structure
   template<typename _ContainerType,  uint16_t MAX_BLOCK>
   struct TPrimitivesCullingTask : public async::ITask
   {
@@ -93,7 +58,7 @@ namespace scene
         bool bIsOnFrustum = true;
 
         // Do culling
-        if (pPrimitive->IsCullEnabled() && pRenderCamera) // Check culling
+        if (pRenderCamera && pPrimitive->IsCullEnabled()) // Check culling
         {
           bIsOnFrustum = pRenderCamera->IsOnFrustum(pPrimitive->GetWorldAABB());
         }
@@ -117,15 +82,18 @@ namespace scene
     bool m_bHasDrawableItems = false;
   };
 
-  static constexpr uint16_t s_uMaxBlock = 64u;
-  static constexpr uint16_t s_uPrimitiveCullingTasks = s_uMaxPrimitives / s_uMaxBlock;
+  static constexpr uint16_t s_uMaxPrimitivesBlocks = 32u;
+  static constexpr uint16_t s_uPrimitiveCullingTasks = s_uMaxPrimitives / s_uMaxPrimitivesBlocks;
 
-  std::array<TPrimitivesCullingTask<TPrimitives, s_uMaxBlock>, s_uPrimitiveCullingTasks> PrimitiveCullingTask;
-  std::array<TPrimitivesCullingTask<TDebugPrimitives, s_uMaxBlock>, s_uPrimitiveCullingTasks> DebugPrimitiveCullingTask;
+  std::array<TPrimitivesCullingTask<TPrimitives, s_uMaxPrimitivesBlocks>, s_uPrimitiveCullingTasks> PrimitiveCullingTasks;
+  std::array<TPrimitivesCullingTask<TDebugPrimitives, s_uMaxPrimitivesBlocks>, s_uPrimitiveCullingTasks> DebugPrimitiveCullingTasks;
 
+  // Model culling task structure
   template<typename _ContainerType, uint16_t MAX_BLOCK>
   struct TModelCullingTask : public async::ITask
   {
+    typedef std::array<TCachedModel, MAX_BLOCK> TCachedModels;
+
     const render::CCamera* pRenderCamera = nullptr;
     const _ContainerType* pContainer = nullptr;
 
@@ -147,48 +115,81 @@ namespace scene
 #ifdef _DEBUG
         assert(pModel); // Sanity check
 #endif
-        if (!pModel->IsVisible())
+        // Handle model
+        TCachedModel& rCachedModel = m_lstCachedModels[uIterator];
+        rCachedModel.Visible = pModel->IsVisible();
+
+        // Check culling
+        bool bDoModelCulling = rCachedModel.Visible && pModel->IsCullEnabled();
+        if (pRenderCamera && bDoModelCulling)
         {
-          m_lstDrawablePrimitives[uIterator++] = false;
-          continue;
+          rCachedModel.Visible = pRenderCamera->IsOnFrustum(pModel->GetWorldAABB());
         }
 
-        // Set default value
-        bool bIsOnFrustum = true;
-
-        // Do culling
-        if (pModel->IsCullEnabled() && pRenderCamera) // Check culling
+        // Handle instances
+        rCachedModel.InstanceCount = 0;
+        const render::gfx::TInstances& lstInstances = pModel->GetInstances();
+        for (uint32_t uJ = 0; uJ < lstInstances.GetSize(); uJ++)
         {
-          bIsOnFrustum = pRenderCamera->IsOnFrustum(pModel->GetWorldAABB());
+          utils::CWeakPtr<render::gfx::CRenderInstance> pInstance = lstInstances[uJ];
+          if (!pInstance->IsVisible())
+          {
+            continue;
+          }
+          bool bOnFrustum = true;
+          if (pInstance->IsCullEnabled()) // Check culling
+          {
+            bOnFrustum = pRenderCamera->IsOnFrustum(pInstance->GetWorldAABB());
+          }
+          if (bOnFrustum)
+          {
+            rCachedModel.DrawableInstances[rCachedModel.InstanceCount++] = pInstance->GetInstanceID();
+          }
         }
 
-        m_lstDrawablePrimitives[uIterator++] = bIsOnFrustum;
-        m_bHasDrawableItems = bIsOnFrustum || m_bHasDrawableItems;
+        // Register drawable model
+        if (rCachedModel.Visible || rCachedModel.InstanceCount > 0)
+        {
+          rCachedModel.Index = uI;
+          m_bHasDrawableItems = true;
+        }
       }
 
       return true;
     }
 
     // Get result
-    inline const TCachedModel& GetCachedValues(bool& _bHasDrawableItems) const
+    inline const TCachedModels& GetCachedValues(bool& _bHasDrawableItems) const
     {
       _bHasDrawableItems = m_bHasDrawableItems;
-      return m_lstDrawablePrimitives;
+      return m_lstCachedModels;
     }
 
   private:
-    TCachedModel m_oCachedModel = TCachedModel();
+    TCachedModels m_lstCachedModels = TCachedModels();
     bool m_bHasDrawableItems = false;
   };
 
-  struct TModelCullingJob
+  static constexpr uint16_t s_uMaxModelBlocks = 8u;
+  static constexpr uint16_t s_uModelCullingTasks = s_uMaxModels / s_uMaxModelBlocks;
+  std::array<TModelCullingTask<TModels, s_uMaxModelBlocks>, s_uModelCullingTasks> ModelCullingTasks;
+
+  // ------------------------------------
+  // ------------------------------------
+  // ------------------------------------
+  CRenderScene::CRenderScene(uint32_t _uIndex, const render::CRenderDeviceDX11& _rRenderDevice, const render::CRenderCommandsDX11& _rCommands) : m_uSceneIdx(_uIndex)
+    , m_oLightManager(_rRenderDevice, _rCommands)
+    , m_pRenderDevice(&_rRenderDevice)
+    , m_pCommands(&_rCommands)
   {
-    TFrustumCullingTask ModelCullTask;
-    std::array<TFrustumCullingTask, render::gfx::s_uMaxDrawableInstances> InstancesCullTasks;
-  };
+    // Setup buffers
+    SetupBuffers();
 
-  std::array<TModelCullingJob, s_uMaxModels> ModelCullingJobs;
-
+    if (!internal::s_oThreadPool.IsInitialized())
+    {
+      internal::s_oThreadPool.Start();
+    }
+  }
   // ------------------------------------
   CRenderScene::~CRenderScene()
   {
@@ -197,91 +198,58 @@ namespace scene
   // ------------------------------------
   void CRenderScene::CacheModels(const render::CCamera& _rRenderCamera)
   {
-    if (!oThreadPool.IsInitialized())
+    // Reset value
+    m_uDrawableModels = 0;
+    if (m_lstModels.IsEmpty())
     {
-      oThreadPool.Start();
+      return;
     }
 
-    for (uint16_t uI = 0; uI < m_lstModels.GetSize(); uI++)
+    uint16_t uCurrentSize = static_cast<uint16_t>(m_lstModels.GetSize());
+    uint16_t uTaskCount = (uCurrentSize > 0) ? ((uCurrentSize + s_uMaxModelBlocks - 1u) / s_uMaxModelBlocks) : 1u;
+
+    for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
-      // Get model
-      utils::CWeakPtr<render::gfx::CModel> pModel = m_lstModels[uI];
-
-      TModelCullingJob& rJob = ModelCullingJobs[uI];
-      TFrustumCullingTask& rModelTask = rJob.ModelCullTask;
+      // Setup task
+      auto& rTask = ModelCullingTasks[uI];
       {
-        rModelTask.pRenderCamera = &_rRenderCamera;
-        rModelTask.ObjectID      = uI;
-
-        rModelTask.DoCulling     = pModel->IsCullEnabled();
-        rModelTask.WorldAABB     = pModel->GetWorldAABB();
-        rModelTask.IsVisible     = pModel->IsVisible();
+        rTask.pContainer = &m_lstModels;
+        rTask.pRenderCamera = &_rRenderCamera;
+        rTask.StartOffset = uI * (uCurrentSize / uTaskCount);
+        rTask.EndOffset = (uI + 1) * (uCurrentSize / uTaskCount);
       }
 
-      // Add task to thread pool
-      oThreadPool.AddTask(&rModelTask);
-
-      // Handle instances
-      const render::gfx::TInstances& lstInstances = pModel->GetInstances();
-      for (uint16_t uJ = 0; uJ < lstInstances.GetSize(); uJ++)
-      {
-        // Get instance
-        utils::CWeakPtr<render::gfx::CRenderInstance> pInstance = lstInstances[uJ];
-
-        // Setup culling task
-        TFrustumCullingTask& rInstanceTask = rJob.InstancesCullTasks[uJ];
-        {
-          rInstanceTask.pRenderCamera = &_rRenderCamera;
-          rInstanceTask.ObjectID      = pInstance->GetInstanceID();
-
-          rInstanceTask.DoCulling     = pInstance->IsCullEnabled();
-          rInstanceTask.WorldAABB     = pInstance->GetWorldAABB();
-          rInstanceTask.IsVisible     = pInstance->IsVisible();
-        }
-
-        // Add task to thread pool
-        oThreadPool.AddTask(&rInstanceTask);
-      }
+      // Add task to thread pools
+      internal::s_oThreadPool.AddTask(&rTask);
     }
 
     // Wait for all tasks to finish
-    oThreadPool.WaitForAllTasks();
+    internal::s_oThreadPool.WaitForAllTasks();
 
-    // Cache models and instances
-    uint16_t uDrawableModels = 0;
-    for (uint16_t uI = 0u; uI < m_lstModels.GetSize(); ++uI)
+    for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
-      // Get model
-      utils::CWeakPtr<render::gfx::CModel> pModel = m_lstModels[uI];
+      // Get task
+      auto& rTask = ModelCullingTasks[uI];
 
-      // Update culling results
-      TCachedModel& rCachedModel = m_lstCachedModels[uDrawableModels];
-      const TModelCullingJob& rJob = ModelCullingJobs[uI];
-      rCachedModel.Visible = rJob.ModelCullTask.IsOnFrustum();
-
-      rCachedModel.InstanceCount = 0;
-      const auto& rInstancesCullTasks = rJob.InstancesCullTasks;
-      const render::gfx::TInstances& lstInstances = pModel->GetInstances();
-
-      for (uint16_t uJ = 0u; uJ < lstInstances.GetSize(); ++uJ)
+      bool bHasDrawableItems = false;
+      auto lstCachedValues = rTask.GetCachedValues(bHasDrawableItems);
+      if (!bHasDrawableItems)
       {
-        if (rInstancesCullTasks[uJ].IsOnFrustum())
-        {
-          utils::CWeakPtr<render::gfx::CRenderInstance> pInstance = lstInstances[uJ];
-          rCachedModel.DrawableInstances[rCachedModel.InstanceCount++] = pInstance->GetInstanceID();
-        }
+        continue;
       }
 
-      // Update drawable model
-      if (rCachedModel.Visible || rCachedModel.InstanceCount > 0)
+      // Add drawable primitives to the list
+      uint16_t uIterator = 0;
+      for (uint16_t uJ = rTask.StartOffset; uJ < rTask.EndOffset; uJ++)
       {
-        rCachedModel.Index = uI;
-        uDrawableModels++;
+        TCachedModel& rCachedModel = lstCachedValues[uIterator];
+        if (!rCachedModel.Visible && rCachedModel.InstanceCount == 0)
+        {
+          continue;
+        }
+        m_lstCachedModels[m_uDrawableModels++] = rCachedModel;
       }
     }
-
-    // Update drawable models count
-    m_uDrawableModels = uDrawableModels;
   }
   // ------------------------------------
   const TCachedModels& CRenderScene::GetCachedModels(uint16_t& _uDrawableCount_) const
@@ -292,11 +260,6 @@ namespace scene
   // ------------------------------------
   void CRenderScene::CachePrimitives(const render::CCamera& _rRenderCamera)
   {
-    if (!oThreadPool.IsInitialized())
-    {
-      oThreadPool.Start();
-    }
-
     // Reset value
     m_uDrawablePrimitives = 0;
     if (m_lstPrimitives.IsEmpty())
@@ -305,12 +268,12 @@ namespace scene
     }
 
     uint16_t uCurrentSize = static_cast<uint16_t>(m_lstPrimitives.GetSize());
-    uint16_t uTaskCount = (uCurrentSize > 0) ? ((uCurrentSize + s_uMaxBlock - 1u) / s_uMaxBlock) : 1u;
+    uint16_t uTaskCount = (uCurrentSize > 0) ? ((uCurrentSize + s_uMaxPrimitivesBlocks - 1u) / s_uMaxPrimitivesBlocks) : 1u;
 
     for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
       // Setup task
-      auto& rTask = PrimitiveCullingTask[uI];
+      auto& rTask = PrimitiveCullingTasks[uI];
       {
         rTask.pContainer = &m_lstPrimitives;
         rTask.pRenderCamera = &_rRenderCamera;
@@ -319,16 +282,16 @@ namespace scene
       }
 
       // Add task to thread pools
-      oThreadPool.AddTask(&rTask);
+      internal::s_oThreadPool.AddTask(&rTask);
     }
 
     // Wait for all tasks to finish
-    oThreadPool.WaitForAllTasks();
+    internal::s_oThreadPool.WaitForAllTasks();
 
     for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
       // Get task
-      auto& rTask = PrimitiveCullingTask[uI];
+      auto& rTask = PrimitiveCullingTasks[uI];
 
       bool bHasDrawableItems = false;
       auto lstCachedValues = rTask.GetCachedValues(bHasDrawableItems);
@@ -579,12 +542,6 @@ namespace scene
 #ifdef _DEBUG
   void CRenderScene::CacheDebugPrimitives(const render::CCamera& _rRenderCamera)
   {
-    if (!oThreadPool.IsInitialized())
-    {
-      oThreadPool.Start();
-    }
-
-
     // Reset value
     m_uDrawableDebugPrimitives = 0;
     if (m_lstDebugPrimitives.IsEmpty())
@@ -593,12 +550,12 @@ namespace scene
     }
 
     uint16_t uCurrentSize = static_cast<uint16_t>(m_lstDebugPrimitives.GetSize());
-    uint16_t uTaskCount = (uCurrentSize > 0) ? ((uCurrentSize + s_uMaxBlock - 1u) / s_uMaxBlock) : 1u;
+    uint16_t uTaskCount = (uCurrentSize > 0) ? ((uCurrentSize + s_uMaxPrimitivesBlocks - 1u) / s_uMaxPrimitivesBlocks) : 1u;
 
     for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
       // Setup task
-      auto& rTask = DebugPrimitiveCullingTask[uI];
+      auto& rTask = DebugPrimitiveCullingTasks[uI];
       {
         rTask.pContainer = &m_lstDebugPrimitives;
         rTask.pRenderCamera = &_rRenderCamera;
@@ -607,16 +564,16 @@ namespace scene
       }
 
       // Add task to thread pools
-      oThreadPool.AddTask(&rTask);
+      internal::s_oThreadPool.AddTask(&rTask);
     }
 
     // Wait for all tasks to finish
-    oThreadPool.WaitForAllTasks();
+    internal::s_oThreadPool.WaitForAllTasks();
 
     for (uint16_t uI = 0; uI < uTaskCount; uI++)
     {
       // Get task
-      auto& rTask = DebugPrimitiveCullingTask[uI];
+      auto& rTask = DebugPrimitiveCullingTasks[uI];
 
       bool bHasDrawableItems = false;
       auto lstCachedValues = rTask.GetCachedValues(bHasDrawableItems);

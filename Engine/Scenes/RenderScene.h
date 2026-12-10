@@ -62,14 +62,7 @@ namespace scene
   class CRenderScene
   {
   public:
-    CRenderScene(uint32_t _uIndex, const render::CRenderDeviceDX11& _rRenderDevice, const render::CRenderCommandsDX11& _rCommands)
-      : m_uSceneIdx(_uIndex)
-      , m_oLightManager(_rRenderDevice, _rCommands)
-      , m_pRenderDevice(&_rRenderDevice)
-      , m_pCommands(&_rCommands)
-    {
-      SetupBuffers();
-    }
+    CRenderScene(uint32_t _uIndex, const render::CRenderDeviceDX11& _rRenderDevice, const render::CRenderCommandsDX11& _rCommands);
     ~CRenderScene();
 
     // Handle scene
