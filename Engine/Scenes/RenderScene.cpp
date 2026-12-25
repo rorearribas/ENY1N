@@ -763,9 +763,11 @@ namespace scene
   {
     // Create vertex buffer by models
     D3D11_BUFFER_DESC rVertexBufferDesc = D3D11_BUFFER_DESC();
-    rVertexBufferDesc.ByteWidth = MAX_MODELS_VB_SIZE;
-    rVertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-    rVertexBufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+    {
+      rVertexBufferDesc.ByteWidth = MAX_MODELS_VB_SIZE;
+      rVertexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
+      rVertexBufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+    }
 
     HRESULT hResult = m_oModelsVB.Init(*m_pRenderDevice, rVertexBufferDesc);
     if (FAILED(hResult))
@@ -776,9 +778,11 @@ namespace scene
 
     // Create index buffer by models
     D3D11_BUFFER_DESC rIndexBufferDesc = D3D11_BUFFER_DESC();
-    rIndexBufferDesc.ByteWidth = MAX_MODELS_IB_SIZE;
-    rIndexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
-    rIndexBufferDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
+    {
+      rIndexBufferDesc.ByteWidth = MAX_MODELS_IB_SIZE;
+      rIndexBufferDesc.Usage = D3D11_USAGE_DEFAULT;
+      rIndexBufferDesc.BindFlags = D3D11_BIND_INDEX_BUFFER;
+    }
 
     hResult = m_oModelsIB.Init(*m_pRenderDevice, rIndexBufferDesc);
     if (FAILED(hResult))
