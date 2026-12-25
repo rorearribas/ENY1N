@@ -1,5 +1,12 @@
 #include "ThreadPool.h"
 #include "Task.h"
+#include <string>
+#include <algorithm>
+
+#if defined(_WIN32)
+#include <windows.h>
+#include <processthreadsapi.h>
+#endif
 
 namespace async
 {
@@ -17,14 +24,19 @@ namespace async
     m_eThreadPoolState.store(EThreadPoolState::E_INIT, std::memory_order_release);
 
     // Set max threads
-    uint32_t uMaxThreads = std::thread::hardware_concurrency();
+    uint32_t uMaxThreads = std::thread::hardware_concurrency(); 
     uMaxThreads > 1 ? uMaxThreads-- : uMaxThreads = 1;
-    uMaxThreads = (uMaxThreads == 0) ? internal::s_uDefaultThreads : std::min(_uThreadCount, uMaxThreads);
+    uMaxThreads = (uMaxThreads == 0) ? internal::s_uDefaultThreads : min(_uThreadCount, uMaxThreads);
 
     // Create threads
     for (uint32_t uI = 0; uI < uMaxThreads; uI++)
     {
       std::thread oWorkerThread = std::thread(&CThreadPool::WorkerThread, this);
+      std::string sThreadName = "TP_Worker_" + std::to_string(uI + 1);
+#if defined(_WIN32)
+      std::wstring wWorkerThread(sThreadName.begin(), sThreadName.end());
+      SetThreadDescription(oWorkerThread.native_handle(), wWorkerThread.c_str());
+#endif
       m_lstThreads.emplace_back(std::move(oWorkerThread));
     }
 

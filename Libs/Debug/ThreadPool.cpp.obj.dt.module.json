@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Debug\\ThreadPool.cpp.obj.dt.obj",
+            "outputs": [
+                "Debug\\ThreadPool.cpp.obj.dt.module.json",
+                "Debug\\ThreadPool.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

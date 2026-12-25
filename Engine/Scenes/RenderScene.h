@@ -66,8 +66,10 @@ namespace scene
   typedef tasks::TPrimitivesCullingTask<TPrimitives, s_uMaxPrimitivesBlocks> TPrimitiveCullingTaskType;
   typedef std::array<TPrimitiveCullingTaskType, s_uPrimitiveCullingTasks> TPrimitiveCullingTasks;
   // Debug primitives
+#ifdef _DEBUG
   typedef tasks::TPrimitivesCullingTask<TDebugPrimitives, s_uMaxPrimitivesBlocks> TDebugPrimitiveCullingTaskType;
   typedef std::array<TDebugPrimitiveCullingTaskType, s_uPrimitiveCullingTasks> TDebugPrimitiveCullingTasks;
+#endif
 
   class CRenderScene
   {
