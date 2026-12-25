@@ -1,5 +1,6 @@
 #include "ThreadPool.h"
 #include "Task.h"
+
 #include <string>
 #include <algorithm>
 
@@ -13,6 +14,7 @@ namespace async
   namespace internal
   {
     static const uint32_t s_uDefaultThreads = 4u;
+    static const std::string s_sPrefixWorkerID = "ThreadPool_Worker_";
   }
   // ------------------------------------
   void CThreadPool::Start(uint32_t _uThreadCount)
@@ -32,7 +34,7 @@ namespace async
     for (uint32_t uI = 0; uI < uMaxThreads; uI++)
     {
       std::thread oWorkerThread = std::thread(&CThreadPool::WorkerThread, this);
-      std::string sThreadName = "TP_Worker_" + std::to_string(uI + 1);
+      std::string sThreadName = internal::s_sPrefixWorkerID + std::to_string(uI + 1);
 #if defined(_WIN32)
       std::wstring wWorkerThread(sThreadName.begin(), sThreadName.end());
       SetThreadDescription(oWorkerThread.native_handle(), wWorkerThread.c_str());
