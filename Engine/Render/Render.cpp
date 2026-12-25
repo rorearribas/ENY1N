@@ -207,7 +207,7 @@ namespace render
 
     // Set delegate
     utils::CDelegate<void(uint32_t, uint32_t)> rDelegate(&CRender::OnWindowResizeEvent, this);
-    global::delegates::s_lstOnWindowResizeDelegates.emplace_back(rDelegate);
+    global::delegates::OnWindowResizeDelegatesList.emplace_back(rDelegate);
 
     // Get user def
     return m_pRenderContext->GetCommands()->QueryInterface

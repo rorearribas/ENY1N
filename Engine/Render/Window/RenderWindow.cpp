@@ -28,7 +28,7 @@ namespace render
         {
           if (_wParam == SIZE_RESTORED || _wParam == SIZE_MAXIMIZED)
           {
-            for (auto& rDelegate : global::delegates::s_lstOnWindowResizeDelegates)
+            for (auto& rDelegate : global::delegates::OnWindowResizeDelegatesList)
             {
               rDelegate((uint32_t)(LOWORD(_lParam)), (uint32_t)(HIWORD(_lParam)));
             }
@@ -55,12 +55,12 @@ namespace render
           RAWINPUT* pRawInput = reinterpret_cast<RAWINPUT*>(pData.get());
           if (pRawInput && pRawInput->header.dwType == RIM_TYPEMOUSE)
           {
-            global::delegates::s_oUpdateMouseDelegate(&pRawInput->data.mouse);
+            global::delegates::UpdateMouseDelegate(&pRawInput->data.mouse);
           }
           // Keyboard
           if (pRawInput && pRawInput->header.dwType == RIM_TYPEKEYBOARD)
           {
-            global::delegates::s_oOnUpdateKeyboardDelegate(&pRawInput->data.keyboard);
+            global::delegates::OnUpdateKeyboardDelegate(&pRawInput->data.keyboard);
           }
         }
         break;
@@ -114,7 +114,7 @@ namespace render
   {
     HINSTANCE hInstance = GetModuleHandle(nullptr);
     m_hHandle = internal_window::CreateWinMain(hInstance, _uWidth, _uHeight);
-    global::window::s_oHwnd = m_hHandle; // Set instance!
+    global::window::Hwnd = m_hHandle; // Set instance!
 #ifdef _DEBUG
     assert(m_hHandle);
 #endif // DEBUG

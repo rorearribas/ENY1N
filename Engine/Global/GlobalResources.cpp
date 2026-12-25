@@ -3,30 +3,38 @@
 
 namespace global
 {
-  // Memory tracker
-  namespace mem
-  {
-    CMemoryTracker s_oMemoryTracker;
-  }
-
   // Win handle
   namespace window
   {
-    HWND s_oHwnd = nullptr;
+    HWND Hwnd = nullptr;
   }
+
+  // Memory tracker
+  namespace mem
+  {
+    CMemoryTracker MemoryTracker;
+  }
+
+  // Global threading
+  namespace threading
+  {
+    async::CThreadPool ThreadPool;
+  }
+
   // DirectX
   namespace api
   {
-   // // Device
+   // Device
    //ID3D11Device* Device;
    //ID3D11DeviceContext* DeviceContext;
   }
+
   // Global delegates
   namespace delegates
   {
-    std::vector<utils::CDelegate<void(uint32_t, uint32_t)>> s_lstOnWindowResizeDelegates;
-    utils::CDelegate<void(RAWKEYBOARD*)> s_oOnUpdateKeyboardDelegate;
-    utils::CDelegate<void(RAWMOUSE*)> s_oUpdateMouseDelegate;
+    std::vector<utils::CDelegate<void(uint32_t, uint32_t)>> OnWindowResizeDelegatesList;
+    utils::CDelegate<void(RAWKEYBOARD*)> OnUpdateKeyboardDelegate;
+    utils::CDelegate<void(RAWMOUSE*)> UpdateMouseDelegate;
   }
 }
 
@@ -37,12 +45,12 @@ void* operator new(std::size_t size)
   {
     throw std::bad_alloc();
   }
-  global::mem::s_oMemoryTracker.RegisterMem(size);
+  global::mem::MemoryTracker.RegisterMem(size);
   return ptr;
 }
 void operator delete(void* ptr, size_t size) noexcept
 {
-  global::mem::s_oMemoryTracker.DeregisterMem(size);
+  global::mem::MemoryTracker.DeregisterMem(size);
   free(ptr);
 }
 void* operator new[](std::size_t size)
@@ -52,11 +60,11 @@ void* operator new[](std::size_t size)
   {
     throw std::bad_alloc();
   }
-  global::mem::s_oMemoryTracker.RegisterMem(size);
+  global::mem::MemoryTracker.RegisterMem(size);
   return ptr;
 }
 void operator delete[](void* ptr, size_t size) noexcept
 {
-  global::mem::s_oMemoryTracker.DeregisterMem(size);
+  global::mem::MemoryTracker.DeregisterMem(size);
   free(ptr);
 }

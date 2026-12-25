@@ -7,7 +7,7 @@ namespace reflection
   {
     if (m_uRegisteredTypes == m_lstTypes.max_size())
     {
-      std::cout << "Increase the size!" << std::endl;
+      WARNING_LOG("Increase the size of the type manager!");
       return;
     }
     m_lstTypes[m_uRegisteredTypes] = _pType;

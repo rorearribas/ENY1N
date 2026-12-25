@@ -1,21 +1,29 @@
 #pragma once
 #include "Engine/Managers/MemoryTracker.h"
+#include "Libs/Parallelization/ThreadPool.h"
 #include "Libs/Utils/Delegate.h"
+
 #include <d3d11.h>
 #include <d3d11_1.h>
 #include <wrl/client.h>
 
 namespace global
 {
-  namespace mem
-  {
-    extern CMemoryTracker s_oMemoryTracker;
-  }
-
   // Win handle
   namespace window
   {
-    extern HWND s_oHwnd;
+    extern HWND Hwnd;
+  }
+
+  namespace mem
+  {
+    extern CMemoryTracker MemoryTracker;
+  }
+
+  // Global threading
+  namespace threading
+  {
+    extern async::CThreadPool ThreadPool;
   }
 
   // DirectX
@@ -53,9 +61,9 @@ namespace global
   // Global delegates
   namespace delegates
   {
-    extern std::vector<utils::CDelegate<void(uint32_t, uint32_t)>> s_lstOnWindowResizeDelegates;
-    extern utils::CDelegate<void(RAWKEYBOARD*)> s_oOnUpdateKeyboardDelegate;
-    extern utils::CDelegate<void(RAWMOUSE*)> s_oUpdateMouseDelegate;
+    extern std::vector<utils::CDelegate<void(uint32_t, uint32_t)>> OnWindowResizeDelegatesList;
+    extern utils::CDelegate<void(RAWKEYBOARD*)> OnUpdateKeyboardDelegate;
+    extern utils::CDelegate<void(RAWMOUSE*)> UpdateMouseDelegate;
   }
 }
 

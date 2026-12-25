@@ -1,6 +1,5 @@
 #include "ThreadPool.h"
 #include "Task.h"
-#include <algorithm>
 
 namespace async
 {
@@ -25,8 +24,8 @@ namespace async
     // Create threads
     for (uint32_t uI = 0; uI < uMaxThreads; uI++)
     {
-      std::thread oThread = std::thread(&CThreadPool::WorkerThread, this);
-      m_lstThreads.emplace_back(std::move(oThread));
+      std::thread oWorkerThread = std::thread(&CThreadPool::WorkerThread, this);
+      m_lstThreads.emplace_back(std::move(oWorkerThread));
     }
 
     // Update state
@@ -36,13 +35,13 @@ namespace async
   void CThreadPool::Stop()
   {
     m_eThreadPoolState.store(EThreadPoolState::E_STOPPED, std::memory_order_release);
-    m_oConditionVar.notify_all();
+    m_oSemaphore.notify_all();
 
-    for (std::thread& rThread : m_lstThreads)
+    for (std::thread& oThread : m_lstThreads)
     {
-      if (rThread.joinable())
+      if (oThread.joinable())
       {
-        rThread.join();
+        oThread.join();
       }
     }
 
@@ -60,7 +59,7 @@ namespace async
     }
 
     // Notify one worker thread that a new task is available
-    m_oConditionVar.notify_one();
+    m_oSemaphore.notify_one();
   }
   // ------------------------------------
   void CThreadPool::WaitForAllTasks()
@@ -78,7 +77,7 @@ namespace async
       async::ITask* pTask = nullptr;
       {
         std::unique_lock<std::mutex> unique_lock(m_oMutex);
-        m_oConditionVar.wait(unique_lock, [this]() { return IsStopped() || !m_lstTasks.empty(); });
+        m_oSemaphore.wait(unique_lock, [this]() { return IsStopped() || !m_lstTasks.empty(); });
 
         // If the thread pool is stopped and there are no tasks left, exit the loop
         if (IsStopped() && m_lstTasks.empty())
@@ -91,13 +90,18 @@ namespace async
         m_lstTasks.pop_front();
       }
 
-      // Update task status to running
-      pTask->SetStatus(ITask::ETaskStatus::RUNNING);
+      if (pTask)
+      {
+        // Update task status to running
+        pTask->SetStatus(ITask::ETaskStatus::RUNNING);
 
-      // Execute the task
-      bool bSuccess = pTask->Execute();
-      pTask->SetStatus(bSuccess ? ITask::ETaskStatus::COMPLETED : ITask::ETaskStatus::FAILED);
-      m_uActiveTaskCount.fetch_sub(1u, std::memory_order_relaxed);
+        // Execute the task
+        bool bSuccess = pTask->Execute();
+
+        // Update task status based on execution result
+        pTask->SetStatus(bSuccess ? ITask::ETaskStatus::COMPLETED : ITask::ETaskStatus::FAILED);
+        m_uActiveTaskCount.fetch_sub(1u, std::memory_order_relaxed);
+      }
     }
   }
 }

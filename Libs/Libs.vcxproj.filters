@@ -191,9 +191,6 @@
     <ClCompile Include="Serialization\Xml\XmlAttribute.cpp">
       <Filter>Archivos de origen</Filter>
     </ClCompile>
-    <ClCompile Include="Parallelization\Task.cpp">
-      <Filter>Archivos de origen</Filter>
-    </ClCompile>
     <ClCompile Include="Parallelization\ThreadPool.cpp">
       <Filter>Archivos de origen</Filter>
     </ClCompile>

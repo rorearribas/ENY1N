@@ -21,6 +21,7 @@ namespace render
     {
       std::map<uint32_t, std::vector<uint32_t>> Indices;
       std::vector<render::gfx::TVertexData> VertexData;
+
       TMeshes Meshes;
       uint16_t MeshesCount;
       char AssetPath[128];

@@ -42,7 +42,7 @@ namespace engine
 
     // Set delegate
     utils::CDelegate<void(uint32_t, uint32_t)> rDelegate(&CEngine::OnWindowResizeEvent, this);
-    global::delegates::s_lstOnWindowResizeDelegates.push_back(rDelegate);
+    global::delegates::OnWindowResizeDelegatesList.push_back(rDelegate);
 
     // Marked as initialized
     m_bInitialized = true;

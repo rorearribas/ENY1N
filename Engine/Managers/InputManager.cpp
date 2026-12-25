@@ -29,7 +29,7 @@ namespace input
     oRawInputDevice.usUsagePage = HID_USAGE_PAGE_GENERIC;
     oRawInputDevice.usUsage = HID_USAGE_GENERIC_MOUSE;
     oRawInputDevice.dwFlags = RIDEV_INPUTSINK;
-    oRawInputDevice.hwndTarget = global::window::s_oHwnd;
+    oRawInputDevice.hwndTarget = global::window::Hwnd;
 
     // Register raw input
     bool bOk = RegisterRawInputDevices(&oRawInputDevice, 1, sizeof(oRawInputDevice));
@@ -39,12 +39,12 @@ namespace input
 #endif // DEBUG
 
     // Bind delegate
-    global::delegates::s_oUpdateMouseDelegate.Bind(&CMouse::OnUpdateMouse, this);
+    global::delegates::UpdateMouseDelegate.Bind(&CMouse::OnUpdateMouse, this);
   }
   // ------------------------------------
   CMouse::~CMouse()
   {
-    global::delegates::s_oUpdateMouseDelegate.Clear();
+    global::delegates::UpdateMouseDelegate.Clear();
   }
   // ------------------------------------
   const math::CVector2 CMouse::GetMouseDelta() const
@@ -101,7 +101,7 @@ namespace input
     oRawInputDevice.usUsagePage = HID_USAGE_PAGE_GENERIC;
     oRawInputDevice.usUsage = HID_USAGE_GENERIC_KEYBOARD;
     oRawInputDevice.dwFlags = RIDEV_INPUTSINK;
-    oRawInputDevice.hwndTarget = global::window::s_oHwnd;
+    oRawInputDevice.hwndTarget = global::window::Hwnd;
 
     // Register keyboard input
     bool bOk = RegisterRawInputDevices(&oRawInputDevice, 1, sizeof(oRawInputDevice));
@@ -114,13 +114,13 @@ namespace input
     RegisterKeys();
 
     // Bind delegate
-    global::delegates::s_oOnUpdateKeyboardDelegate.Bind(&CKeyboard::OnUpdateKeyboard, this);
+    global::delegates::OnUpdateKeyboardDelegate.Bind(&CKeyboard::OnUpdateKeyboard, this);
   }
   // ------------------------------------
   CKeyboard::~CKeyboard()
   {
     m_mapKeyStates.clear();
-    global::delegates::s_oOnUpdateKeyboardDelegate.Clear();
+    global::delegates::OnUpdateKeyboardDelegate.Clear();
   }
   // ------------------------------------
   bool CKeyboard::IsKeyPressed(USHORT _uKey) const

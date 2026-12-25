@@ -2,16 +2,9 @@
 #include <random>
 
 #include "Engine/Engine.h"
-#include "Libs/Math/Vector2.h"
-#include "Libs/Math/Vector3.h"
-#include "Libs/Macros/GlobalMacros.h"
-
 #include "Engine/Render/Graphics/Primitive.h"
 #include "Engine/Render/Lighting/DirectionalLight.h"
 #include "Engine/Scenes/SceneManager.h"
-
-#include "Libs/Time/TimeManager.h"
-#include "Libs/ImGui/imgui_internal.h"
 
 #include "Engine/Render/Window/RenderWindow.h"
 #include "Engine/Managers/ResourceManager.h"
@@ -28,15 +21,12 @@
 #include "Game/Entity/Components/CollisionComponent/CollisionComponent.h"
 #include "Game/Entity/Components/RigidbodyComponent/RigidbodyComponent.h"
 
+#include "Libs/Time/TimeManager.h"
+#include "Libs/Macros/GlobalMacros.h"
 #include "Libs/ImGui/imgui.h"
+#include "Libs/Math/Vector2.h"
+#include "Libs/Math/Vector3.h"
 #include "Libs/Math/Math.h"
-
-#include "Reflection/TypeManager.h"
-#include "Reflection/ReflectionMacros.h"
-#include "Reflection/Base/TypeResolver.h"
-
-#include "Libs/Parallelization/Task.h"
-#include "Libs/Parallelization/ThreadPool.h"
 
 static std::random_device rd;
 std::mt19937 s_oGenerator(rd());
@@ -66,7 +56,7 @@ static bool bThrowRay = false;
 
 int main()
 {
-  global::mem::s_oMemoryTracker.PrintStats();
+  global::mem::MemoryTracker.PrintStats();
 
   // Init
   engine::CEngine* pEngine = engine::CEngine::CreateSingleton();
@@ -79,7 +69,7 @@ int main()
     pRenderCamera->SetFov(45.0f);
   }
 
-  global::mem::s_oMemoryTracker.PrintStats();
+  global::mem::MemoryTracker.PrintStats();
 
   // Time manager
   chrono::CTimeManager* pTimeManager = chrono::CTimeManager::CreateSingleton();
@@ -176,35 +166,6 @@ int main()
 
   float fFixedDeltaAcc = 0.0f;
   MSG oMsg = { 0 };
-
-  //// TEST
-  //async::CThreadPool oThreadPool;
-  //oThreadPool.Start();
-  // 
-  //const uint32_t uMAX = 100;
-  //static std::atomic<uint32_t> uCount = 0;
-
-  //struct TPrintMessageTask : public async::ITask
-  //{
-  //  virtual bool Execute() override
-  //  {
-  //    for (uint32_t uIndex = 0; uIndex < 10000; uIndex++) { ++uCount; }
-  //    std::cout << "Task executed in thread: " << std::this_thread::get_id() << " - Count:" << uCount << std::endl;
-  //    return true;
-  //  }
-  //};
-
-  //TPrintMessageTask oPrintMessageTask = TPrintMessageTask();
-  //oThreadPool.AddTask(&oPrintMessageTask);
-  //oPrintMessageTask.WaitTask();
-
-  //for (uint32_t uIndex = 0; uIndex < uMAX; uIndex++)
-  //{
-  //  oThreadPool.AddTask(&oPrintMessageTask);
-  //}
-
-  //// Wait for all tasks to complete
-  //oThreadPool.WaitForAllTasks();
 
   while (WM_QUIT != oMsg.message)
   {
@@ -328,7 +289,7 @@ int main()
     }
   }
 
-  global::mem::s_oMemoryTracker.PrintStats();
+  global::mem::MemoryTracker.PrintStats();
 
   // Destroy
   pGameManager->DestroySingleton();
@@ -337,5 +298,5 @@ int main()
   pInputManager->DestroySingleton();
   pEngine->DestroySingleton();
 
-  global::mem::s_oMemoryTracker.PrintStats();
+  global::mem::MemoryTracker.PrintStats();
 }

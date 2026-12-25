@@ -73,7 +73,7 @@ namespace utils
 
     inline CWeakPtr<T> operator[](size_t _tIndex)
     {
-      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
+      if (_tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -85,7 +85,7 @@ namespace utils
 
     inline const CWeakPtr<T> operator[](size_t _tIndex) const
     {
-      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
+      if (_tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -97,7 +97,7 @@ namespace utils
 
     inline CWeakPtr<T> GetAt(size_t _tIndex)
     {
-      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
+      if (_tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -109,7 +109,7 @@ namespace utils
 
     inline const CWeakPtr<T> GetAt(size_t _tIndex) const
     {
-      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
+      if (_tIndex >= m_tRegisteredItems)
       {
         return CWeakPtr<T>();
       }
@@ -121,7 +121,7 @@ namespace utils
 
     inline const T* GetRawValue(size_t _tIndex) const
     {
-      if (_tIndex < 0 || _tIndex >= m_tRegisteredItems)
+      if (_tIndex >= m_tRegisteredItems)
       {
         return nullptr;
       }
@@ -133,7 +133,7 @@ namespace utils
     public:
       CIterator(CFixedPool* _pList, size_t _tIdx) : m_pList(_pList), m_tIndex(_tIdx) {}
 
-      inline T* operator*() { return m_pList->m_lstInternalData[m_pList->m_lstDenseOrder[m_tIndex]].Get(); }
+      inline T* operator*()  { return m_pList->m_lstInternalData[m_pList->m_lstDenseOrder[m_tIndex]].Get(); }
       inline T* operator->() { return m_pList->m_lstInternalData[m_pList->m_lstDenseOrder[m_tIndex]].Get(); }
 
       inline CIterator& operator++() { ++m_tIndex; return *this; }
@@ -209,9 +209,14 @@ namespace utils
       return;
     }
 
-    for (size_t tIndex = 0; tIndex < m_tRegisteredItems; tIndex++)
+    for (size_t i = 0; i < m_tRegisteredItems; i++)
     {
-      size_t tSlotIdx = m_lstDenseOrder[tIndex];
+      size_t tSlotIdx = m_lstDenseOrder[i];
+      if (tSlotIdx >= MAX_ITEMS)
+      {
+        continue;
+      }
+
       m_lstInternalData[tSlotIdx].Get()->~T();
       m_lstSparseSlots[tSlotIdx].tGeneration++;
     }

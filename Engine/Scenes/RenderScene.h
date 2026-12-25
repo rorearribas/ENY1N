@@ -6,6 +6,7 @@
 #include "Engine/Render/Graphics/Primitive.h"
 #include "Engine/Render/Graphics/Model.h"
 #include "Engine/Render/Spatial/Octree.h"
+#include "Engine/Parallelization/GlobalTasks.h"
 #include "Engine/Render/RenderContext/RenderDeviceDX11.h"
 #include "Engine/Render/RenderContext/RenderCommandsDX11.h"
 #include "Engine/Utils/Plane.h"
@@ -19,38 +20,31 @@ namespace render { namespace lights { class CDirectionalLight; } }
 
 namespace scene
 {
-  // Models budget
+  //------------------------------------------------
+  //----------------MEMORY BUDGETS------------------
+  //------------------------------------------------
+  // Models
   constexpr uint32_t MAX_MODELS_VB_SIZE = 1024u * 1024u * 256u;
   constexpr uint32_t MAX_MODELS_IB_SIZE = 1024u * 1024u * 128u;
-  // Primitives budget
+  // Primitives
   constexpr uint32_t MAX_PRIMITIVES_VB_SIZE = 1024u * 1024u * 512u;
   constexpr uint32_t MAX_PRIMITIVES_IB_SIZE = 1024u * 1024u * 256u;
 #ifdef _DEBUG
-  // Debug primitives budget
+  // Debug primitives
   constexpr uint32_t MAX_DEBUG_PRIMITIVES_VB_SIZE = 1024u * 1024u * 128u;
   constexpr uint32_t MAX_DEBUG_PRIMITIVES_IB_SIZE = 1024u * 1024u * 64u;
 #endif
-
-  // Models
-  struct TCachedModel
-  {
-    bool Visible = false;
-    uint16_t Index = 0;
-
-    render::gfx::TDrawableInstances DrawableInstances = render::gfx::TDrawableInstances();
-    uint16_t InstanceCount = 0;
-  };
-
+  //------------------------------------------------
+  //------------------SCENE ITEMS-------------------
+  //------------------------------------------------
   // Models
   static constexpr uint16_t s_uMaxModels = 256u;
   typedef utils::CFixedPool<render::gfx::CModel, s_uMaxModels> TModels;
   typedef std::array<TCachedModel, s_uMaxModels> TCachedModels;
-
   // Primitives
   static constexpr uint16_t s_uMaxPrimitives = UINT16_MAX;
   typedef utils::CFixedPool<render::gfx::CPrimitive, s_uMaxPrimitives> TPrimitives;
   typedef std::array<uint16_t, s_uMaxPrimitives> TCachedPrimitives;
-
   // Debug primitives
 #ifdef _DEBUG
   static constexpr uint16_t s_uMaxDebugPrimitives = 256u;
@@ -58,6 +52,22 @@ namespace scene
   typedef utils::CArenaPool<render::gfx::CPrimitive, s_uMaxChunkSize, s_uMaxDebugPrimitives> TDebugPrimitives;
   typedef std::array<uint16_t, s_uMaxDebugPrimitives> TCachedDebugPrimitives;
 #endif
+  //------------------------------------------------
+  //------------CULLING TASKS DEFINITIONS-----------
+  //------------------------------------------------
+  // Models
+  static constexpr uint16_t s_uMaxModelBlocks = 4u;
+  static constexpr uint16_t s_uModelCullingTasks = s_uMaxModels / s_uMaxModelBlocks;
+  typedef tasks::TModelCullingTask<TModels, s_uMaxModelBlocks> TModelCullingTaskType;
+  typedef std::array<TModelCullingTaskType, s_uModelCullingTasks> TModelCullingTasks;
+  // Primitives
+  static constexpr uint16_t s_uMaxPrimitivesBlocks = 32u;
+  static constexpr uint16_t s_uPrimitiveCullingTasks = s_uMaxPrimitives / s_uMaxPrimitivesBlocks;
+  typedef tasks::TPrimitivesCullingTask<TPrimitives, s_uMaxPrimitivesBlocks> TPrimitiveCullingTaskType;
+  typedef std::array<TPrimitiveCullingTaskType, s_uPrimitiveCullingTasks> TPrimitiveCullingTasks;
+  // Debug primitives
+  typedef tasks::TPrimitivesCullingTask<TDebugPrimitives, s_uMaxPrimitivesBlocks> TDebugPrimitiveCullingTaskType;
+  typedef std::array<TDebugPrimitiveCullingTaskType, s_uPrimitiveCullingTasks> TDebugPrimitiveCullingTasks;
 
   class CRenderScene
   {
@@ -137,21 +147,22 @@ namespace scene
     const render::CRenderCommandsDX11* m_pCommands = nullptr;
 
   private:
+    // Testing octree
+#ifdef _DEBUG
+    std::unique_ptr<COctree<render::gfx::CModel>> m_pOctreeModels;
+    std::unique_ptr<COctree<render::gfx::CRenderInstance>> m_pOctreeInstances;
+#endif
+
+  private:
     // Models
     TModels m_lstModels = TModels();
     TCachedModels m_lstCachedModels = TCachedModels();
     uint16_t m_uDrawableModels = 0;
 
-#ifdef _DEBUG
-    // Testing octree
-    std::unique_ptr<COctree<render::gfx::CModel>> m_pOctreeModels;
-    std::unique_ptr<COctree<render::gfx::CRenderInstance>> m_pOctreeInstances;
-#endif
-
     // Primitives
     TPrimitives m_lstPrimitives = TPrimitives();
     TCachedPrimitives m_lstCachedPrimitives = TCachedPrimitives();
-    std::atomic<uint16_t> m_uDrawablePrimitives = 0;
+    uint16_t m_uDrawablePrimitives = 0;
 
     // Debug primitives
 #ifdef _DEBUG
@@ -172,6 +183,13 @@ namespace scene
     // Render buffer - debug primitives
     CRenderBuffer<math::CVector3> m_oDebugPrimitivesVB;
     CRenderBuffer<uint32_t> m_oDebugPrimitivesIB;
+#endif
+  private:
+    // Frustum culling tasks
+    TModelCullingTasks m_oModelCullingTasks;
+    TPrimitiveCullingTasks m_oPrimitiveCullingTasks;
+#ifdef _DEBUG
+    TDebugPrimitiveCullingTasks m_oDebugPrimitiveCullingTasks;
 #endif
   };
 }

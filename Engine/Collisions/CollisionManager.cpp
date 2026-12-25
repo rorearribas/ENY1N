@@ -102,8 +102,10 @@ namespace collision
   // ------------------------------------
   void CCollisionManager::DestroyCollider(collision::CCollider*& _pCollider_)
   {
-    bool bOk = m_lstColliders.Remove(_pCollider_);
-    if (!bOk) { std::cout << "Error removing collider!" << std::endl; }
+    if (!m_lstColliders.Remove(_pCollider_))
+    { 
+      ERROR_LOG("Error removing collider!"); 
+    }
     _pCollider_ = nullptr;
   }
   // ------------------------------------

@@ -1,5 +1,5 @@
 #include "MemoryTracker.h"
-#include <iostream>
+#include <print>
 
 namespace global
 {
@@ -18,7 +18,7 @@ namespace global
     // ------------------------------------
     void CMemoryTracker::PrintStats() const
     {
-      printf("Current size bytes: %zu - Memory peak: %zu\n", m_tAllocatedSize, m_tMemoryPeak);
+      std::print("Current size bytes: %zu - Memory peak: %zu\n", m_tAllocatedSize, m_tMemoryPeak);
     }
   }
 }

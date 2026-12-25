@@ -3,6 +3,8 @@
 #include "Libs/Math/Vector3.h"
 #include "Libs/Math/Matrix4x4.h"
 
+#include <array>
+
 namespace render
 {
   namespace gfx
@@ -18,17 +20,17 @@ namespace render
       math::CVector3 Tangent = math::CVector3::Zero;
       math::CVector2 TexCoord = math::CVector2::Zero;
 
-      inline bool operator==(const TVertexData& _rOther) const 
-      { 
-        return (VertexPos == _rOther.VertexPos) 
-        && (Normal == _rOther.Normal) 
-        && (Tangent == _rOther.Tangent) 
-        && (TexCoord == _rOther.TexCoord); 
+      inline bool operator==(const TVertexData& _rOther) const
+      {
+        return (VertexPos == _rOther.VertexPos)
+          && (Normal == _rOther.Normal)
+          && (Tangent == _rOther.Tangent)
+          && (TexCoord == _rOther.TexCoord);
       }
       inline bool operator!=(const TVertexData& _rOther) const { return !(*this == _rOther); }
     };
     //------------------------------------------------
-    //------------------INSTANCING--------------------
+    //-----------------MODEL INSTANCE-----------------
     //------------------------------------------------
     static constexpr uint16_t s_uMaxInstances = 128u;
     static constexpr uint16_t s_uMaxDrawableInstances = s_uMaxInstances - 1;
@@ -45,6 +47,9 @@ namespace render
       std::vector<math::CVector3> Vertices;
       std::vector<uint32_t> Indices;
     };
+    //------------------------------------------------
+    //--------------PRIMITIVE INSTANCE----------------
+    //------------------------------------------------
     struct TPrimitiveInstanceData
     {
       math::CMatrix4x4 Transform = math::CMatrix4x4::Identity;
@@ -128,6 +133,21 @@ namespace render
     E2D_TRIANGLE,
     CUSTOM,
     INVALID
+  };
+}
+
+namespace scene
+{
+  //------------------------------------------------
+  //------------------CULLING-----------------------
+  //------------------------------------------------
+  struct TCachedModel
+  {
+    bool Visible = false;
+    uint16_t Index = 0;
+
+    render::gfx::TDrawableInstances DrawableInstances = render::gfx::TDrawableInstances();
+    uint16_t InstanceCount = 0;
   };
 }
 
